@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AuthRequiredError } from './garmin/auth';
 import { LegacyLoginRequiredError } from './garmin/legacy-auth';
-import { describeError } from './server';
+import { createServer, describeError } from './server';
 import { tools } from './tools';
 
 describe('tool catalog', () => {
@@ -14,6 +14,16 @@ describe('tool catalog', () => {
   it('limits writes to the run workout tools', () => {
     expect(tools.filter((tool) => tool.writes).map((tool) => tool.name)).toEqual(['create_run_workout', 'create_strength_workout', 'delete_workout']);
     expect(tools.filter((tool) => tool.destructive).map((tool) => tool.name)).toEqual(['delete_workout']);
+  });
+});
+
+describe('confirmation flag', () => {
+  it('asks the user before every write and never before a read', () => {
+    const server = createServer({} as never) as unknown as { _registeredTools: Record<string, { _meta?: Record<string, unknown> }> };
+    for (const tool of tools) {
+      const flag = server._registeredTools[tool.name]?._meta?.['anthropic/requiresUserInteraction'];
+      expect(flag === true).toBe(tool.writes === true);
+    }
   });
 });
 

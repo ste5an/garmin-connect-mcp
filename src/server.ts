@@ -43,6 +43,8 @@ export function createServer(client: GarminClient): McpServer {
           idempotentHint: !tool.writes,
           openWorldHint: true,
         },
+        // Claude Code asks the user before every call of a tool carrying this flag.
+        ...(tool.writes ? { _meta: { 'anthropic/requiresUserInteraction': true } } : {}),
       },
       async (args: Record<string, unknown>) => {
         try {
