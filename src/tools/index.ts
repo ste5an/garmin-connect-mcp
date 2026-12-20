@@ -2,6 +2,7 @@ import { activities, activity } from './activities';
 import { body } from './body';
 import { dailyBriefing } from './briefing';
 import type { ToolDefinition } from './define';
+import { gear } from './gear';
 import { coachPlan } from './plan';
 import { profile } from './profile';
 import { garminApi } from './raw';
@@ -19,6 +20,7 @@ export const tools: ToolDefinition<any>[] = [
   recovery,
   activities,
   activity,
+  gear,
   strengthSets,
   training,
   coachPlan,

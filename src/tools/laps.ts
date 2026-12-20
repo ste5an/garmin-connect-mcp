@@ -128,6 +128,34 @@ export function summarizeLaps(points: Point[], plan: LapPlan[]) {
   };
 }
 
+export function summarizeRecordedLaps(raw: Raw | null | undefined) {
+  const rawLaps: Raw[] = raw?.lapDTOs ?? [];
+  if (!rawLaps.length) return undefined;
+  return rawLaps.map((lap, index) =>
+    compact({
+      lap: lap.lapIndex ?? index + 1,
+      type: LAP_TYPES[lap.intensityType],
+      time: clock(lap.duration),
+      distanceM: round(lap.distance),
+      pacePerKm: pacePerKm(lap.averageSpeed),
+      gapPacePerKm: pacePerKm(lap.avgGradeAdjustedSpeed),
+      avgHr: round(lap.averageHR),
+      maxHr: round(lap.maxHR),
+      avgPowerW: round(lap.averagePower),
+      maxPowerW: round(lap.maxPower),
+      cadence: round(lap.averageRunCadence),
+      strideLengthM: lap.strideLength ? round(lap.strideLength / 100, 2) : undefined,
+      groundContactMs: round(lap.groundContactTime),
+      groundContactBalanceLeftPct: round(lap.groundContactBalanceLeft, 1),
+      verticalOscillationCm: round(lap.verticalOscillation, 1),
+      verticalRatioPct: round(lap.verticalRatio, 1),
+      elevationGainM: round(lap.elevationGain),
+      elevationLossM: round(lap.elevationLoss),
+      workoutCompliance: round(lap.directWorkoutComplianceScore),
+    }),
+  );
+}
+
 export function buildActivityLaps(points: Point[], workouts: unknown, activity: Raw | null | undefined) {
   if (points.length < 2 || !Array.isArray(workouts)) return undefined;
   const steps = (workouts as Raw[]).find((workout) => workout.steps?.length)?.steps;

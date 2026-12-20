@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildActivityLaps, expandWorkoutSteps, matchesSplitSummaries, summarizeLaps } from './laps';
+import { buildActivityLaps, expandWorkoutSteps, matchesSplitSummaries, summarizeLaps, summarizeRecordedLaps } from './laps';
 import { parsePoints, type Point } from './splits';
 
 const speedStep = (stepIndex: number, intensity: string, seconds: number, low: number, high: number) => ({
@@ -199,5 +199,80 @@ describe('parsePoints', () => {
       activityDetailMetrics: [{ metrics: [1, 3, 250, 168, 240, -2.5] }],
     };
     expect(parsePoints(details)[0]).toMatchObject({ power: 250, cadence: 168, groundContactMs: 240, elevation: -2.5 });
+  });
+});
+
+describe('summarizeRecordedLaps', () => {
+  it('maps Garmin lapDTOs with pace, heart rate and ground contact balance', () => {
+    const laps = summarizeRecordedLaps({
+      lapDTOs: [
+        {
+          lapIndex: 1,
+          intensityType: 'WARMUP',
+          duration: 300,
+          distance: 775.2,
+          averageSpeed: 2.584,
+          averageHR: 125,
+          maxHR: 140,
+          averageRunCadence: 167.7,
+          strideLength: 90.6,
+          groundContactTime: 275.1,
+          groundContactBalanceLeft: 47.5,
+          verticalOscillation: 8.77,
+          verticalRatio: 9.46,
+          elevationGain: 1,
+          elevationLoss: 0,
+        },
+        {
+          lapIndex: 2,
+          intensityType: 'ACTIVE',
+          duration: 383.958,
+          distance: 1000,
+          averageSpeed: 2.604,
+          avgGradeAdjustedSpeed: 2.618,
+          averageHR: 139,
+          maxHR: 144,
+          averagePower: 259,
+          maxPower: 276,
+          averageRunCadence: 171.04,
+          strideLength: 91.67,
+          groundContactTime: 274.1,
+          groundContactBalanceLeft: 47.61,
+          directWorkoutComplianceScore: 86,
+        },
+      ],
+    })!;
+    expect(laps).toHaveLength(2);
+    expect(laps[0]).toMatchObject({
+      lap: 1,
+      type: 'warmup',
+      time: '5:00',
+      distanceM: 775,
+      pacePerKm: '6:27',
+      avgHr: 125,
+      cadence: 168,
+      strideLengthM: 0.91,
+      groundContactMs: 275,
+      groundContactBalanceLeftPct: 47.5,
+      verticalOscillationCm: 8.8,
+      verticalRatioPct: 9.5,
+    });
+    expect(laps[1]).toMatchObject({
+      lap: 2,
+      type: 'work',
+      time: '6:24',
+      distanceM: 1000,
+      pacePerKm: '6:24',
+      gapPacePerKm: '6:22',
+      avgHr: 139,
+      avgPowerW: 259,
+      groundContactBalanceLeftPct: 47.6,
+      workoutCompliance: 86,
+    });
+  });
+
+  it('returns undefined when there are no laps', () => {
+    expect(summarizeRecordedLaps({ lapDTOs: [] })).toBeUndefined();
+    expect(summarizeRecordedLaps(null)).toBeUndefined();
   });
 });

@@ -18,6 +18,8 @@ import {
   ENDURANCE_SCORE_ENDPOINT,
   FITNESS_AGE_ENDPOINT,
   FOOD_LOGS_ENDPOINT,
+  GEAR_FILTER_ENDPOINT,
+  GEAR_STATS_ENDPOINT,
   HEART_RATE_ENDPOINT,
   HEART_RATE_ZONES_ENDPOINT,
   HILL_SCORE_ENDPOINT,
@@ -144,8 +146,33 @@ export class GarminClient {
     return this.get(`${ACTIVITY_ENDPOINT}/${activityId}`);
   }
 
-  getActivityDetails(activityId: number | string): Promise<unknown> {
-    return this.get(`${ACTIVITY_ENDPOINT}/${activityId}/details`, { maxChartSize: ACTIVITY_DETAILS_MAX_CHART_SIZE });
+  async getActivityDetails(activityId: number | string): Promise<unknown> {
+    try {
+      return await this.get(`${ACTIVITY_ENDPOINT}/${activityId}/details`, { maxChartSize: ACTIVITY_DETAILS_MAX_CHART_SIZE });
+    } catch (error) {
+      if (!this.hasLegacyLogin) throw error;
+      return this.legacy.request(`${ACTIVITY_ENDPOINT}/${activityId}/details?maxChartSize=${ACTIVITY_DETAILS_MAX_CHART_SIZE}`);
+    }
+  }
+
+  getActivitySplits(activityId: number | string): Promise<unknown> {
+    return this.legacy.request(`${ACTIVITY_ENDPOINT}/${activityId}/splits`);
+  }
+
+  async getGear(includeRetired = false): Promise<unknown> {
+    await this.legacy.connect();
+    const query = includeRetired
+      ? `userProfilePk=${this.legacy.userProfilePk}&includeRetired=true`
+      : `userProfilePk=${this.legacy.userProfilePk}`;
+    return this.legacy.request(`${GEAR_FILTER_ENDPOINT}?${query}`);
+  }
+
+  getGearStats(gearUuid: string): Promise<unknown> {
+    return this.legacy.request(`${GEAR_STATS_ENDPOINT}/${gearUuid}`);
+  }
+
+  getActivityGear(activityId: number | string): Promise<unknown> {
+    return this.legacy.request(`${GEAR_FILTER_ENDPOINT}?activityId=${activityId}`);
   }
 
   getActivityWorkouts(activityId: number | string): Promise<unknown> {
