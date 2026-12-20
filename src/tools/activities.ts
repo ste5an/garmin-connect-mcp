@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { resolveDate } from './dates';
 import { defineTool, gather } from './define';
 import { compact } from './format';
-import { buildActivityLaps } from './laps';
+import { summarizeActivityGear } from './gear';
+import { buildActivityLaps, summarizeRecordedLaps } from './laps';
 import { detectIntervals, parsePoints, summarizeSplits } from './splits';
 import { summarizeActivity, summarizeActivityDetail } from './summaries';
 
@@ -35,8 +36,8 @@ export const activity = defineTool({
   name: 'activity',
   title: 'Activity detail',
   description:
-    'One activity by id (ids come from `activities`): summary metrics, running dynamics, training effect, the structured workout it followed, ' +
-    'per-km splits and per-step laps (warm-up, every work rep, every rest and recovery, cool-down) with pace, target pace range, heart rate, power, cadence, stride, ground contact, vertical oscillation and elevation. ' +
+    'One activity by id (ids come from `activities`): summary metrics, running dynamics, training effect, linked gear (shoes), the structured workout it followed, ' +
+    'per-km splits, Garmin recorded laps (auto-km, manual lap-button and workout laps with per-lap ground contact balance) and per-step laps (warm-up, every work rep, every rest and recovery, cool-down) with pace, target pace range, heart rate, power, cadence, stride, ground contact, vertical oscillation and elevation. ' +
     'Laps are rebuilt from the timed workout steps and checked against Garmin step totals; for runs without a matching structured workout, `intervals` are detected from pace changes instead.',
   input: {
     id: z.number().int().describe('Activity id.'),
@@ -44,16 +45,21 @@ export const activity = defineTool({
   },
   run: async ({ id, include }, { client }) => {
     const wanted = new Set(include ?? INCLUDE_OPTIONS);
+    const wantsRecordedLaps = client.hasLegacyLogin && (wanted.has('laps') || wanted.has('splits'));
     const { data, unavailable } = await gather({
       summary: () => client.getActivity(id),
       workouts: () => client.getActivityWorkouts(id),
       details: () => (wanted.size ? client.getActivityDetails(id) : Promise.resolve(undefined)),
+      recordedLaps: () => (wantsRecordedLaps ? client.getActivitySplits(id) : Promise.resolve(undefined)),
+      gear: () => (client.hasLegacyLogin ? client.getActivityGear(id) : Promise.resolve(undefined)),
     });
     if (!data.summary) throw new Error(`Activity ${id} not found.`);
     const points = data.details ? parsePoints(data.details as any) : [];
     const laps = wanted.has('laps') ? buildActivityLaps(points, data.workouts, data.summary as any) : undefined;
     return compact({
       ...summarizeActivityDetail(data.summary as any),
+      gear: summarizeActivityGear(data.gear),
+      recordedLaps: summarizeRecordedLaps(data.recordedLaps as any),
       laps,
       intervals: wanted.has('intervals') && !laps ? detectIntervals(points) : undefined,
       splits: wanted.has('splits') ? summarizeSplits(points) : undefined,

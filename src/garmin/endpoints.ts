@@ -46,3 +46,5 @@ export const CYCLING_FTP_ENDPOINT = '/biometric-service/biometric/latestFunction
 
 export const WORKOUT_ENDPOINT = '/workout-service/workout';
 export const WORKOUT_SCHEDULE_ENDPOINT = '/workout-service/schedule';
+export const GEAR_FILTER_ENDPOINT = '/gear-service/gear/filterGear';
+export const GEAR_STATS_ENDPOINT = '/gear-service/gear/stats';
